@@ -22,11 +22,24 @@ per un PC con **Ryzen 7 9800X3D** e **RTX 4060 Ti 8 GB** su Windows.
   sforzo) non termina la partita. Le 4 patch vengono applicate solo se i byte del gioco sono
   esattamente quelli attesi, altrimenti nessuna. Si attiva in PowerShell prima di aprire il
   launcher: `$env:LARP_HOLD_WATCHDOG = '1'`, oppure in modo permanente con
-  `setx LARP_HOLD_WATCHDOG 1`.
+  `setx LARP_HOLD_WATCHDOG 1`. VODKA già "nutre" il watchdog mentre compila le pipeline, quindi
+  questa opzione serve per gli altri blocchi. Lo svantaggio: se il gioco si blocca davvero, non si
+  chiude più da solo e va chiuso a mano.
+- **Overflow dell'heap delle costanti (da PengVIn), sperimentale e opzionale.** Gli shader del gioco
+  prendono le costanti da un heap di 18 MiB. Quando è pieno, il gioco restituisce un blocco non
+  valido senza controllarlo: con la telecamera lontana e lo zoom stretto (mirini, modalità foto)
+  questo porta a blocchi di secondi, crash o perdita del dispositivo grafico. Con
+  `LARP_CONSTANT_HEAP_OVERFLOW=1` le richieste che non ci stanno vengono servite da una riserva
+  aggiunta in coda alle regioni grafiche del gioco, mappata 4 MiB alla volta con le stesse chiamate
+  che usa il gioco. In PengVIn la riserva è di 256 MiB. Qui è di **32 MiB**, perché VODKA tiene
+  tutto l'heap grafico in VRAM: costa circa 32 MiB di memoria video invece di 256. Se anche la
+  riserva si esaurisce, il gioco si chiude con un errore nel log invece di bloccarsi. Si attiva
+  come il watchdog: `$env:LARP_CONSTANT_HEAP_OVERFLOW = '1'`. Nel log cerca `constant heap`.
 - `tools/zen5-bench/` misura le routine CPU di `larp-formats`: decompressione BCPack e detiling
   delle texture.
 
-Non ancora provato su Windows né in gioco.
+Niente di tutto questo è ancora provato in gioco. Il codice Rust per Windows passa il controllo dei
+tipi e clippy (con compilatori C e DXC finti), e i test sulle parti indipendenti dal sistema passano.
 
 ## Compilare per il 9800X3D
 

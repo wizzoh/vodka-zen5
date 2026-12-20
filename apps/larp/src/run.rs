@@ -300,6 +300,8 @@ pub fn run(
     unsafe { crate::hooks::audio_mix_unlock(&hash, image.base()) };
     // SAFETY: as above.
     unsafe { crate::hooks::hold_title_watchdog(&hash, image.base()) };
+    // SAFETY: as above.
+    unsafe { crate::constant_heap::install(&hash, image.base()) };
     crate::hooks::capacities(&hash, image.base());
     // SAFETY: this is the mapped image for this hash, before the title runs.
     unsafe { crate::hooks::range_allocator(&hash, image.base()) };

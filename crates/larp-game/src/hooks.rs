@@ -1308,6 +1308,9 @@ pub struct Hooks {
     /// stores to address 0 again. Held only when asked
     /// (`LARP_HOLD_WATCHDOG=1`), so a long stall does not end the run.
     pub title_watchdog: Option<[Load; 4]>,
+    /// The constant heap's overflow (`crate::constant_heap`, from PengVIn),
+    /// installed only when asked (`LARP_CONSTANT_HEAP_OVERFLOW=1`).
+    pub constant_heap: Option<&'static crate::constant_heap::Sites>,
     pub first_person: Option<FirstPerson>,
     /// From SAS CNF LARP LAUNCHER 1.4.2 (SASKOMANDO, GPL-3.0, 3c3ed03; via larpcity/larp #3362):
     /// the jump to where the title turns the last frame's camera towards
@@ -2080,6 +2083,7 @@ const HOOKS: &[Hooks] = &[Hooks {
         old: &[0x0F, 0x84, 0xAE, 0x05, 0, 0],
         new: &[0x0F, 0x84, 0x32, 0x05, 0, 0],
     }),
+    constant_heap: Some(&crate::constant_heap::SITES_1_0_2_1),
     title_watchdog: Some([
         // dec ebp; je +4; mov ebx, ebp: the je becomes a two-byte nop.
         Load {

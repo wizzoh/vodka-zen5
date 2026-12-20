@@ -7,6 +7,7 @@ pub mod mips;
 pub mod prompts;
 pub mod settings;
 pub mod sgd5;
+pub mod constant_heap;
 pub mod subrender;
 
 /// A single machine-code patch within a known build image.

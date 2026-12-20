@@ -366,3 +366,47 @@ pub unsafe fn call_stub(target: usize, old: &[u8], stub: &[u8]) -> Result<(), De
     // SAFETY: as this function's contract.
     unsafe { patch(target, old, &new) }
 }
+
+/// Puts the code `build` makes (given the address it will run at) in a page
+/// of ours near `target`, and returns the five-byte `jmp` from `target` to
+/// it, which the caller writes there after its own checks (with [`patch`]).
+/// Unlike [`call_stub`] nothing is pushed: the stub ends in a jump of its
+/// own, back into the title or on to wherever its code goes. A page per
+/// stub, never freed.
+///
+/// # Safety
+/// The stub is code that may run where the jump is written, with the
+/// registers and stack the title has there.
+pub unsafe fn jump_stub(
+    target: usize,
+    build: impl FnOnce(usize) -> Vec<u8>,
+) -> Result<[u8; 5], DetourError> {
+    let page = crate::tls::near(target, 0).map_err(|_| DetourError::NoRoom(target))? as usize;
+    let stub = build(page);
+    if stub.is_empty() || stub.len() > PAGE {
+        return Err(DetourError::Length(stub.len()));
+    }
+    let to =
+        i32::try_from(page as i64 - (target + 5) as i64).map_err(|_| DetourError::Reach(page))?;
+    // SAFETY: our fresh page, which nothing runs yet; made executable after the write.
+    unsafe {
+        let mut was = 0u32;
+        if VirtualProtect(page as *const _, PAGE, PAGE_EXECUTE_READWRITE, &mut was) == 0 {
+            return Err(DetourError::Protect(page));
+        }
+        std::ptr::copy_nonoverlapping(stub.as_ptr(), page as *mut u8, stub.len());
+        VirtualProtect(page as *const _, PAGE, PAGE_EXECUTE_READ, &mut was);
+        FlushInstructionCache(GetCurrentProcess(), page as *const _, stub.len());
+    }
+    let mut jump = [0xE9u8; 5];
+    jump[1..].copy_from_slice(&to.to_le_bytes());
+    Ok(jump)
+}
+
+/// `jmp [rip+0]` to `to`: fourteen bytes that reach any address.
+pub fn absolute_jump(to: usize) -> [u8; 14] {
+    let mut jump = [0u8; 14];
+    jump[..6].copy_from_slice(&JUMP);
+    jump[6..].copy_from_slice(&(to as u64).to_le_bytes());
+    jump
+}
