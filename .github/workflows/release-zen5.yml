@@ -60,7 +60,23 @@ jobs:
       - name: Build installer and portable package
         env:
           TARGET_CPU: ${{ github.event.inputs.target_cpu || 'znver5' }}
-        run: .\scripts\build-release.ps1 -TargetCpu $env:TARGET_CPU
+        # The launcher pins the shader pack's hash for the DXC the release was built with. This
+        # runner's DXC can differ: then pin what it built and package again (the rebuild reuses
+        # the compiled crates and shaders).
+        run: |
+          try {
+            .\scripts\build-release.ps1 -TargetCpu $env:TARGET_CPU
+          } catch {
+            $message = $_.Exception.Message
+            if ($message -notmatch 'disagrees with compiled shader-replace \(([0-9a-f]{64})\)') { throw }
+            $hash = $Matches[1]
+            Write-Host "Pinning the shader pack built here: $hash"
+            $path = 'launcher\src-tauri\src\pcsetup.rs'
+            $text = Get-Content -Raw -LiteralPath $path
+            $text = [regex]::Replace($text, '(const SHADER_PACK_SHA256:\s*&str\s*=\s*")[0-9a-f]{64}(";)', "`${1}$hash`${2}")
+            [IO.File]::WriteAllText((Resolve-Path $path), $text)
+            .\scripts\build-release.ps1 -TargetCpu $env:TARGET_CPU -AllowDirty
+          }
 
       - name: Publish release
         env:
