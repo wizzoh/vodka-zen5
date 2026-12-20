@@ -14,7 +14,7 @@ The launcher is built into <TargetDir>\launcher.
 .PARAMETER PgoProfdata
 Merged LLVM profile for vodka.exe only. The runtime toolchain needs llvm-tools to verify it.
 .PARAMETER TargetCpu
-CPU to optimize vodka.exe for (default x86-64-v3). A build for a newer CPU, such as znver5 for Ryzen 9000, does not start on older processors.
+CPU to optimize vodka.exe for (default znver5, Ryzen 9000, in this fork). A znver5 build does not start on older processors: pass -TargetCpu x86-64-v3 for those.
 .PARAMETER Toolchain
 Optional rustup toolchain for vodka.exe only (for example, stable).
 .PARAMETER SkipBuild
@@ -54,7 +54,7 @@ param(
     [string]$PgoProfdata,
     [string]$Toolchain,
     [ValidatePattern('^[A-Za-z0-9_.-]+$')]
-    [string]$TargetCpu = 'x86-64-v3',
+    [string]$TargetCpu = 'znver5',
     [switch]$SkipManifestCheck,
     [switch]$Help
 )

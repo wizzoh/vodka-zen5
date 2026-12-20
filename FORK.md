@@ -5,9 +5,9 @@ per un PC con **Ryzen 7 9800X3D** e **RTX 4060 Ti 8 GB** su Windows.
 
 ## Modifiche rispetto a VODKA
 
-- `scripts/build-release.ps1` ha un nuovo parametro `-TargetCpu`. Senza parametro la build resta
-  `x86-64-v3` come l'originale. Con `-TargetCpu znver5` il compilatore ottimizza per Zen 5 e usa
-  AVX-512. Una build così **non parte** su processori senza AVX-512.
+- `scripts/build-release.ps1` ha un nuovo parametro `-TargetCpu`, che in questo fork vale
+  **`znver5`** di default: il compilatore ottimizza per Zen 5 e usa AVX-512. Una build così **non
+  parte** su processori senza AVX-512. Per quelli serve `-TargetCpu x86-64-v3`, come l'originale.
 - **Impostazioni grafiche da PengVIn.** Sette controlli di qualità del gioco che VODKA non aveva:
   illuminazione ambientale, capelli, illuminazione delle particelle, diffusione del cielo, terreno,
   ombre del terreno e dettaglio volumetrico. Offset, tipi e valori di riferimento vengono dalla
@@ -16,25 +16,31 @@ per un PC con **Ryzen 7 9800X3D** e **RTX 4060 Ti 8 GB** su Windows.
   overrides**, file: sezione `[untested]`, F10) e valgono dal **prossimo avvio**. Ogni voce dice
   cosa usano Series S e Series X. Anche la descrizione di **Texture quality** ora riporta i valori
   misurati da PengVIn.
-- **Watchdog del gioco (da PengVIn), opzionale.** Il gioco si chiude da solo se non produce un
-  frame per 30 secondi o se il suo "battito" è fermo da 300 secondi. Con `LARP_HOLD_WATCHDOG=1`
-  queste chiusure vengono disattivate, così un blocco lungo (compilazione di shader, GPU sotto
+- **Watchdog del gioco (da PengVIn), attivo di default.** Il gioco si chiude da solo se non produce un
+  frame per 30 secondi o se il suo "battito" è fermo da 300 secondi. Questo fork
+  disattiva queste chiusure, così un blocco lungo (compilazione di shader, GPU sotto
   sforzo) non termina la partita. Le 4 patch vengono applicate solo se i byte del gioco sono
-  esattamente quelli attesi, altrimenti nessuna. Si attiva in PowerShell prima di aprire il
-  launcher: `$env:LARP_HOLD_WATCHDOG = '1'`, oppure in modo permanente con
-  `setx LARP_HOLD_WATCHDOG 1`. VODKA già "nutre" il watchdog mentre compila le pipeline, quindi
+  esattamente quelli attesi, altrimenti nessuna. Per tornare al comportamento originale,
+  in PowerShell prima di aprire il launcher: `$env:LARP_HOLD_WATCHDOG = '0'` (o in modo permanente
+  `setx LARP_HOLD_WATCHDOG 0`). VODKA già "nutre" il watchdog mentre compila le pipeline, quindi
   questa opzione serve per gli altri blocchi. Lo svantaggio: se il gioco si blocca davvero, non si
   chiude più da solo e va chiuso a mano.
-- **Overflow dell'heap delle costanti (da PengVIn), sperimentale e opzionale.** Gli shader del gioco
+- **Overflow dell'heap delle costanti (da PengVIn), sperimentale, attivo di default.** Gli shader del gioco
   prendono le costanti da un heap di 18 MiB. Quando è pieno, il gioco restituisce un blocco non
   valido senza controllarlo: con la telecamera lontana e lo zoom stretto (mirini, modalità foto)
-  questo porta a blocchi di secondi, crash o perdita del dispositivo grafico. Con
-  `LARP_CONSTANT_HEAP_OVERFLOW=1` le richieste che non ci stanno vengono servite da una riserva
+  questo porta a blocchi di secondi, crash o perdita del dispositivo grafico. Con il fix le
+  richieste che non ci stanno vengono servite da una riserva
   aggiunta in coda alle regioni grafiche del gioco, mappata 4 MiB alla volta con le stesse chiamate
   che usa il gioco. In PengVIn la riserva è di 256 MiB. Qui è di **32 MiB**, perché VODKA tiene
   tutto l'heap grafico in VRAM: costa circa 32 MiB di memoria video invece di 256. Se anche la
-  riserva si esaurisce, il gioco si chiude con un errore nel log invece di bloccarsi. Si attiva
-  come il watchdog: `$env:LARP_CONSTANT_HEAP_OVERFLOW = '1'`. Nel log cerca `constant heap`.
+  riserva si esaurisce, il gioco si chiude con un errore nel log invece di bloccarsi. Si spegne
+  con `LARP_CONSTANT_HEAP_OVERFLOW=0`. Nel log cerca `constant heap`.
+- **Esposizione col telefono (da PengVIn), attivo di default.** Quando tiri fuori o metti via il
+  telefono, il gioco azzera per 3 frame la media dell'esposizione automatica, e la scena fa uno
+  scatto di circa mezzo stop più chiara o più scura. Il fix rimette il contatore com'era solo per il
+  modificatore del telefono: la sfocatura dietro il telefono resta, e i tagli di telecamera si
+  comportano come prima. Prima di agganciarsi controlla il codice delle quattro funzioni coinvolte.
+  Si spegne con `LARP_PHONE_EXPOSURE=0`. Nel log cerca `phone exposure`.
 - `tools/zen5-bench/` misura le routine CPU di `larp-formats`: decompressione BCPack e detiling
   delle texture.
 
@@ -47,7 +53,7 @@ Requisiti: quelli della sezione "Build from source" del [README](README.md) (Rus
 Build Tools, Windows SDK, DXC, Node.js 24, pnpm 11, NSIS).
 
 ```powershell
-.\scripts\build-release.ps1 -TargetCpu znver5 -SkipInstaller
+.\scripts\build-release.ps1 -SkipInstaller
 ```
 
 Il pacchetto portabile finisce in `dist\`.

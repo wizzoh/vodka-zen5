@@ -1,5 +1,5 @@
 //! Installs the constant heap's overflow (`larp_game::constant_heap`, from
-//! PengVIn) when `LARP_CONSTANT_HEAP_OVERFLOW=1`: a request the title's
+//! PengVIn) unless `LARP_CONSTANT_HEAP_OVERFLOW=0`: a request the title's
 //! heap has no room for is given from a tail added to the title's
 //! reservation for its graphics regions, mapped 4 MiB at a time with the
 //! calls the title maps its own arenas with.
@@ -155,7 +155,7 @@ fn holds(base: usize, site: &Site) -> bool {
 /// # Safety
 /// `base` maps the image identified by `blake3_hex`, before the title runs.
 pub unsafe fn install(blake3_hex: &str, base: usize) {
-    if !std::env::var("LARP_CONSTANT_HEAP_OVERFLOW").is_ok_and(|v| v.trim() == "1") {
+    if !!std::env::var("LARP_CONSTANT_HEAP_OVERFLOW").is_ok_and(|v| v.trim() == "0") {
         return;
     }
     let Some(s) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.constant_heap) else {
@@ -231,6 +231,6 @@ pub unsafe fn install(blake3_hex: &str, base: usize) {
     }
     tracing::info!(
         tail_mb = TAIL >> 20,
-        "constant heap: a request the title's heap has no room for is given from an overflow (LARP_CONSTANT_HEAP_OVERFLOW=1)"
+        "constant heap: a request the title's heap has no room for is given from an overflow (LARP_CONSTANT_HEAP_OVERFLOW=0 turns it off)"
     );
 }

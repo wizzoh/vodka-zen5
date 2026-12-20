@@ -227,14 +227,14 @@ pub unsafe fn audio_mix_unlock(blake3_hex: &str, base: usize) {
     }
 }
 
-/// Holds the title's frame watchdog (PengVIn) when `LARP_HOLD_WATCHDOG=1`:
+/// Holds the title's frame watchdog (PengVIn) unless `LARP_HOLD_WATCHDOG=0`:
 /// a stall of 30 s without a frame, or a heartbeat older than 300 s, then no
 /// longer ends the run. Every site is checked before any is written.
 ///
 /// # Safety
 /// `base` must map the image identified by `blake3_hex` before the title runs.
 pub unsafe fn hold_title_watchdog(blake3_hex: &str, base: usize) {
-    if !std::env::var("LARP_HOLD_WATCHDOG").is_ok_and(|v| v.trim() == "1") {
+    if !!std::env::var("LARP_HOLD_WATCHDOG").is_ok_and(|v| v.trim() == "0") {
         return;
     }
     let Some(loads) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.title_watchdog) else {
@@ -263,7 +263,7 @@ pub unsafe fn hold_title_watchdog(blake3_hex: &str, base: usize) {
             return;
         }
     }
-    tracing::info!("hook: title watchdog held (LARP_HOLD_WATCHDOG=1)");
+    tracing::info!("hook: title watchdog held (LARP_HOLD_WATCHDOG=0 releases it)");
 }
 
 #[repr(C)]

@@ -1305,11 +1305,11 @@ pub struct Hooks {
     /// the 300 s check found by Sqaarf): the title's frame watchdog. Its
     /// thread counts down 30 s without a frame and then stores to address 0;
     /// a heartbeat older than 300 s ends the title too, and the hang handler
-    /// stores to address 0 again. Held only when asked
-    /// (`LARP_HOLD_WATCHDOG=1`), so a long stall does not end the run.
+    /// stores to address 0 again. Held by default (`LARP_HOLD_WATCHDOG=0`
+    /// releases it), so a long stall does not end the run.
     pub title_watchdog: Option<[Load; 4]>,
     /// The constant heap's overflow (`crate::constant_heap`, from PengVIn),
-    /// installed only when asked (`LARP_CONSTANT_HEAP_OVERFLOW=1`).
+    /// installed unless `LARP_CONSTANT_HEAP_OVERFLOW=0`.
     pub constant_heap: Option<&'static crate::constant_heap::Sites>,
     pub first_person: Option<FirstPerson>,
     /// From SAS CNF LARP LAUNCHER 1.4.2 (SASKOMANDO, GPL-3.0, 3c3ed03; via larpcity/larp #3362):

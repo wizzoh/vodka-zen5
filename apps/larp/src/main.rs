@@ -6,6 +6,7 @@
 mod agility;
 mod census;
 mod constant_heap;
+mod phone_exposure;
 mod copyback;
 mod evidence;
 mod first_person_fov;
