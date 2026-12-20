@@ -66,4 +66,7 @@ export function settingsSections(definitions: Iterable<Definition>, overrides: r
 export const startOnly = new Set([
   'resolution', 'hdr', 'depth_of_field', 'vignette', 'aim_vignette', 'dark_edges',
   'heat_haze', 'reflection_quality', 'prompts',
+  // Ported from PengVIn: written before the title's first settings apply.
+  'ambient_lighting_quality', 'hair_quality', 'particle_lighting_quality', 'scattering_volume_quality',
+  'terrain_quality', 'terrain_shadow_quality', 'volumetrics_raymarch_quality',
 ])

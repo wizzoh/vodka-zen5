@@ -8,6 +8,14 @@ per un PC con **Ryzen 7 9800X3D** e **RTX 4060 Ti 8 GB** su Windows.
 - `scripts/build-release.ps1` ha un nuovo parametro `-TargetCpu`. Senza parametro la build resta
   `x86-64-v3` come l'originale. Con `-TargetCpu znver5` il compilatore ottimizza per Zen 5 e usa
   AVX-512. Una build così **non parte** su processori senza AVX-512.
+- **Impostazioni grafiche da PengVIn.** Sette controlli di qualità del gioco che VODKA non aveva:
+  illuminazione ambientale, capelli, illuminazione delle particelle, diffusione del cielo, terreno,
+  ombre del terreno e dettaglio volumetrico. Offset, tipi e valori di riferimento vengono dalla
+  tabella verificata di PengVIn (`crates/pengvin-loader/src/graphics_settings.rs`) per la
+  versione 1.0.2.1 del gioco. Si trovano tra le impostazioni sperimentali (launcher: **Engine
+  overrides**, file: sezione `[untested]`, F10) e valgono dal **prossimo avvio**. Ogni voce dice
+  cosa usano Series S e Series X. Anche la descrizione di **Texture quality** ora riporta i valori
+  misurati da PengVIn.
 - `tools/zen5-bench/` misura le routine CPU di `larp-formats`: decompressione BCPack e detiling
   delle texture.
 
@@ -48,6 +56,24 @@ RUSTFLAGS="-C target-cpu=x86-64-v3" cargo run --release --bin zen5-bench
 RUSTFLAGS="-C target-cpu=znver5" cargo run --release --bin zen5-bench
 ```
 
+## Punto di partenza per 8 GB di VRAM (da provare)
+
+Valori di Series S, presi da PengVIn, per le voci che pesano di più sulla memoria video. Vanno nella
+sezione `[untested]` del `settings.ini` di VODKA (oppure in **Engine overrides** nel launcher), con il
+profilo console Series X. Non sono provati: se la VRAM nell'overlay F9 resta sotto i 7 GB, riporta
+una voce alla volta al valore di Series X.
+
+```ini
+[untested]
+texture_quality = medium
+hair_quality = medium
+particle_lighting_quality = low
+terrain_quality = low
+volumetrics_lighting_quality = low
+vehicle_hd_count = 0
+```
+
 ## Licenza
 
-Come VODKA: GPL-3.0-or-later. Vedi [LICENSE](LICENSE).
+Come VODKA: GPL-3.0-or-later. Vedi [LICENSE](LICENSE). Le informazioni sulle impostazioni grafiche
+vengono da [PengVIn](https://radicle.network/nodes/iris.radicle.network/rad%3Az2K8fticzSEZb5PF9YDFk2GHY3V3b) (GPL-3.0-or-later).
