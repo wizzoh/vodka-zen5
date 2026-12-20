@@ -227,6 +227,45 @@ pub unsafe fn audio_mix_unlock(blake3_hex: &str, base: usize) {
     }
 }
 
+/// Holds the title's frame watchdog (PengVIn) when `LARP_HOLD_WATCHDOG=1`:
+/// a stall of 30 s without a frame, or a heartbeat older than 300 s, then no
+/// longer ends the run. Every site is checked before any is written.
+///
+/// # Safety
+/// `base` must map the image identified by `blake3_hex` before the title runs.
+pub unsafe fn hold_title_watchdog(blake3_hex: &str, base: usize) {
+    if !std::env::var("LARP_HOLD_WATCHDOG").is_ok_and(|v| v.trim() == "1") {
+        return;
+    }
+    let Some(loads) = larp_game::hooks::hooks(blake3_hex).and_then(|h| h.title_watchdog) else {
+        tracing::warn!("hook: title watchdog not held, no sites for this build");
+        return;
+    };
+    // SAFETY: the caller's mapped image; each read is within one known site.
+    let differs = loads
+        .iter()
+        .find(|l| unsafe { std::slice::from_raw_parts((base + l.rva) as *const u8, l.old.len()) } != l.old);
+    if let Some(l) = differs {
+        tracing::warn!(
+            "hook: title watchdog not held, title+{:#x} holds other bytes",
+            l.rva
+        );
+        return;
+    }
+    for l in loads {
+        // SAFETY: checked above; whole instructions replaced by same-length
+        // ones, before any title thread runs.
+        if let Err(e) = unsafe { larp_loader::patch(base + l.rva, l.old, l.new) } {
+            tracing::warn!(
+                "hook: title watchdog at title+{:#x} not patched: {e}",
+                l.rva
+            );
+            return;
+        }
+    }
+    tracing::info!("hook: title watchdog held (LARP_HOLD_WATCHDOG=1)");
+}
+
 #[repr(C)]
 struct FenceDesc {
     context: usize,

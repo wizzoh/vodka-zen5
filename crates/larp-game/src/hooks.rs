@@ -1301,6 +1301,13 @@ pub struct Hooks {
     pub spatial_audio_init: Option<SpatialAudioInit>,
     /// Send the mixer's zero-output branch through the stream manager's lock release.
     pub audio_mix_unlock: Option<Load>,
+    /// From PengVIn (GPL-3.0-or-later; pengvin-linux-nvidia branch Kowalski,
+    /// the 300 s check found by Sqaarf): the title's frame watchdog. Its
+    /// thread counts down 30 s without a frame and then stores to address 0;
+    /// a heartbeat older than 300 s ends the title too, and the hang handler
+    /// stores to address 0 again. Held only when asked
+    /// (`LARP_HOLD_WATCHDOG=1`), so a long stall does not end the run.
+    pub title_watchdog: Option<[Load; 4]>,
     pub first_person: Option<FirstPerson>,
     /// From SAS CNF LARP LAUNCHER 1.4.2 (SASKOMANDO, GPL-3.0, 3c3ed03; via larpcity/larp #3362):
     /// the jump to where the title turns the last frame's camera towards
@@ -2073,6 +2080,32 @@ const HOOKS: &[Hooks] = &[Hooks {
         old: &[0x0F, 0x84, 0xAE, 0x05, 0, 0],
         new: &[0x0F, 0x84, 0x32, 0x05, 0, 0],
     }),
+    title_watchdog: Some([
+        // dec ebp; je +4; mov ebx, ebp: the je becomes a two-byte nop.
+        Load {
+            rva: 0x221_5C6E,
+            old: &[0xFF, 0xCD, 0x74, 0x04, 0x89, 0xEB],
+            new: &[0xFF, 0xCD, 0x66, 0x90, 0x89, 0xEB],
+        },
+        // The same in the watchdog's other loop (mov eax, ebp).
+        Load {
+            rva: 0x221_5D82,
+            old: &[0xFF, 0xCD, 0x74, 0x04, 0x89, 0xE8],
+            new: &[0xFF, 0xCD, 0x66, 0x90, 0x89, 0xE8],
+        },
+        // vucomiss xmm8, xmm7; jae +2Eh: the 300 s heartbeat check, its jae a nop.
+        Load {
+            rva: 0x221_5BD8,
+            old: &[0xC5, 0x78, 0x2E, 0xC7, 0x73, 0x2E],
+            new: &[0xC5, 0x78, 0x2E, 0xC7, 0x66, 0x90],
+        },
+        // mov dword [0], 4D8BD421h in the hang handler: an 11-byte nop.
+        Load {
+            rva: 0x23C_F683,
+            old: &[0xC7, 0x04, 0x25, 0, 0, 0, 0, 0x21, 0xD4, 0x8B, 0x4D],
+            new: &[0x66, 0x0F, 0x1F, 0x84, 0, 0, 0, 0, 0, 0x66, 0x90],
+        },
+    ]),
     first_person: Some(FirstPerson {
         // push r15, r14, rsi, rdi, rbx.
         select: Function { rva: 0x83_17A0, entry: &[0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53], rip_relative: &[] },
@@ -2537,6 +2570,27 @@ mod tests {
         assert_eq!(target(p.old), 0x526_7CFB);
         assert_eq!(target(p.new), 0x526_7C7F);
         assert!(hooks(&"0".repeat(64)).and_then(|h| h.audio_mix_unlock).is_none());
+    }
+
+    #[test]
+    fn the_title_watchdog_is_held_by_same_length_nops_only() {
+        let loads = retail()
+            .title_watchdog
+            .expect("1.0.2.1 title_watchdog entry");
+        for l in loads {
+            assert_eq!(l.old.len(), l.new.len(), "title+{:#x}", l.rva);
+            let changed: Vec<_> = l.old.iter().zip(l.new).filter(|(a, b)| a != b).collect();
+            assert!(!changed.is_empty(), "title+{:#x}", l.rva);
+        }
+        // Only the conditional jumps and the store change; the rest stays.
+        assert_eq!(loads[0].new[..2], loads[0].old[..2]);
+        assert_eq!(loads[2].new[..4], loads[2].old[..4]);
+        assert_eq!(loads[3].old[..3], [0xC7, 0x04, 0x25], "mov dword [disp32]");
+        assert!(
+            hooks(&"0".repeat(64))
+                .and_then(|h| h.title_watchdog)
+                .is_none()
+        );
     }
 
     fn retail() -> &'static Hooks {

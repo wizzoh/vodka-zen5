@@ -16,6 +16,13 @@ per un PC con **Ryzen 7 9800X3D** e **RTX 4060 Ti 8 GB** su Windows.
   overrides**, file: sezione `[untested]`, F10) e valgono dal **prossimo avvio**. Ogni voce dice
   cosa usano Series S e Series X. Anche la descrizione di **Texture quality** ora riporta i valori
   misurati da PengVIn.
+- **Watchdog del gioco (da PengVIn), opzionale.** Il gioco si chiude da solo se non produce un
+  frame per 30 secondi o se il suo "battito" è fermo da 300 secondi. Con `LARP_HOLD_WATCHDOG=1`
+  queste chiusure vengono disattivate, così un blocco lungo (compilazione di shader, GPU sotto
+  sforzo) non termina la partita. Le 4 patch vengono applicate solo se i byte del gioco sono
+  esattamente quelli attesi, altrimenti nessuna. Si attiva in PowerShell prima di aprire il
+  launcher: `$env:LARP_HOLD_WATCHDOG = '1'`, oppure in modo permanente con
+  `setx LARP_HOLD_WATCHDOG 1`.
 - `tools/zen5-bench/` misura le routine CPU di `larp-formats`: decompressione BCPack e detiling
   delle texture.
 
