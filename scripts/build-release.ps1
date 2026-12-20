@@ -414,7 +414,11 @@ if (-not $SkipManifestCheck) {
     Invoke-Build $repo $cleanEnv {
         $PSNativeCommandUseErrorActionPreference = $false
         & $exe shader-key
-        if ($LASTEXITCODE -ne 0) {
+        # 0xC000001D: this machine cannot run code built for -TargetCpu (for example a znver5
+        # build on a CI runner without AVX-512). Only a baseline build can be checked here.
+        if ($LASTEXITCODE -eq -1073741795 -and $TargetCpu -cne 'x86-64-v3') {
+            Write-Warning "vodka.exe is built for $TargetCpu, which this machine cannot run: shader-key check skipped."
+        } elseif ($LASTEXITCODE -ne 0) {
             throw "vodka.exe shader-key failed (exit $LASTEXITCODE). The embedded translation manifest is stale or invalid. Regenerate it with shader-manifest and rebuild vodka.exe before packaging."
         }
     }
