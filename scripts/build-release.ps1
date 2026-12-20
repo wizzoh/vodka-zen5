@@ -13,6 +13,8 @@ Cargo output directory. Defaults to CARGO_TARGET_DIR, then the checkout's target
 The launcher is built into <TargetDir>\launcher.
 .PARAMETER PgoProfdata
 Merged LLVM profile for vodka.exe only. The runtime toolchain needs llvm-tools to verify it.
+.PARAMETER TargetCpu
+CPU to optimize vodka.exe for (default x86-64-v3). A build for a newer CPU, such as znver5 for Ryzen 9000, does not start on older processors.
 .PARAMETER Toolchain
 Optional rustup toolchain for vodka.exe only (for example, stable).
 .PARAMETER SkipBuild
@@ -51,6 +53,8 @@ param(
     [switch]$AllowDirty,
     [string]$PgoProfdata,
     [string]$Toolchain,
+    [ValidatePattern('^[A-Za-z0-9_.-]+$')]
+    [string]$TargetCpu = 'x86-64-v3',
     [switch]$SkipManifestCheck,
     [switch]$Help
 )
@@ -361,7 +365,7 @@ if ($SkipBuild) {
 
     # vodka.exe: fat LTO and one codegen unit, as the published builds are.
     $selector = @(if ($Toolchain) { "+$Toolchain" })
-    $flags = @('-C', 'target-cpu=x86-64-v3')
+    $flags = @('-C', "target-cpu=$TargetCpu")
     if ($PgoProfdata) { $flags += @('-C', "profile-use=$PgoProfdata") }
     $runtimeEnv = @{
         DXC = $dxc
